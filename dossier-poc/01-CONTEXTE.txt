@@ -1,0 +1,56 @@
+CONTEXTE
+================================================================================
+(Police : Arial 14 pour le titre, Arial 12 pour le texte)
+
+
+Presentation du contexte du projet
+--------------------------------------------------------------------------------
+
+Les cabinets de conseil, les PME et les equipes metier non-techniques accumulent
+aujourd'hui d'importants volumes de donnees reparties dans des silos heterogenes :
+fichiers Excel, CSV, bases SQL, CRM et ERP. L'exploitation de ces donnees
+requiert soit un profil technique rare et couteux (data scientist, data analyst),
+soit des outils complexes (Power BI, Tableau, Python) dont la courbe
+d'apprentissage est prohibitive pour les profils non-techniques.
+
+Les consequences sont concretes et mesurables :
+- Les insights arrivent trop tard (rapports mensuels au lieu d'analyses en temps
+  reel), retardant les prises de decision strategiques.
+- Les decisions sont prises sur l'intuition plutot que sur les donnees, augmentant
+  le risque d'erreurs couteuses.
+- Les cabinets de conseil facturent des heures d'analyse manuelle repetitive
+  (nettoyage, tableaux croises, visualisations) qui pourraient etre automatisees.
+- Les PME de 10 a 200 employes ne disposent pas du budget pour recruter un data
+  analyst a temps plein (50-70k EUR/an en France).
+
+MegLabs repond a ce constat en proposant une plateforme SaaS d'intelligence
+analytique augmentee par agents IA. L'utilisateur interagit en langage naturel
+(francais), sans aucune competence technique requise, et obtient en quelques
+minutes des analyses completes avec visualisations, modeles predictifs et
+recommandations actionnables. La plateforme repose sur une architecture de
+6 agents IA specialises (Data, Analyste, ML, Visualisation, Redacteur)
+coordonnes par un Agent Orchestrateur central.
+
+
+Objectifs du POC
+--------------------------------------------------------------------------------
+
+- Demontrer la faisabilite technique d'une plateforme d'analyse de donnees
+  pilotee par un systeme multi-agents IA autonomes et specialises, capable de
+  decomposer automatiquement une requete utilisateur en sous-taches et de
+  coordonner leur execution.
+
+- Valider que des utilisateurs non-techniques (consultants, dirigeants PME,
+  analystes metier) peuvent realiser des analyses complexes — statistiques
+  descriptives, tests d'hypotheses, classification, regression, clustering,
+  previsions temporelles — uniquement via une interface conversationnelle en
+  langage naturel francais.
+
+- Prouver la capacite du systeme a transformer des fichiers bruts (CSV, Excel,
+  JSON, Parquet) en intelligence decisionnelle exploitable : profilage
+  automatique, nettoyage, score de qualite, visualisations interactives,
+  interpretations en langage naturel et recommandations actionnables priorisees.
+
+- Evaluer la pertinence et la fiabilite des resultats fournis par les pipelines
+  ML (justesse des metriques, coherence des interpretations automatiques,
+  qualite des recommandations generees par le LLM Claude).

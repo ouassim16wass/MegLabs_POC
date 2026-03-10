@@ -1,0 +1,136 @@
+LE POC
+================================================================================
+(Police : Arial 14 pour le titre, Arial 12 pour le texte)
+
+
+Hypotheses du POC
+--------------------------------------------------------------------------------
+
+- Un systeme multi-agents IA (6 agents specialises + 1 orchestrateur) peut
+  decomposer et traiter de facon autonome des requetes analytiques complexes
+  en classifiant l'intention utilisateur (analytique, predictive, descriptive,
+  comparative, diagnostique, segmentation, calcul personnalise).
+
+- Le langage naturel francais est une interface suffisante pour piloter
+  l'ensemble du cycle d'analyse : de l'exploration des donnees jusqu'a la
+  generation de modeles ML, sans formation technique prealable.
+
+- Les pipelines de machine learning (classification, regression, clustering,
+  forecasting, arbre de decision, reseau de neurones) peuvent etre selectionnes,
+  configures et executes automatiquement par l'Agent ML avec des resultats
+  fiables, des metriques interpretables et des recommandations actionnables.
+
+- Un moteur SQL in-process (DuckDB) permet d'interroger directement des fichiers
+  locaux (CSV, Excel) via du Text-to-SQL genere par le LLM, avec des
+  performances suffisantes pour un usage interactif.
+
+- Le profilage automatique a l'upload (detection de types, statistiques
+  descriptives, score de qualite 0-100) fournit un contexte suffisant pour que
+  les agents IA produisent des analyses pertinentes des la premiere question.
+
+- L'Agent Visualisation peut suggerer automatiquement le type de graphique
+  optimal (bar, line, scatter, pie, heatmap, histogram, boxplot) en fonction
+  de la structure des donnees sans intervention humaine.
+
+
+Ce que le POC cherche a valider
+--------------------------------------------------------------------------------
+
+- La chaine complete de traitement implementee de bout en bout :
+  upload fichier (CSV/Excel/JSON/Parquet) -> profilage automatique avec
+  detection de types et statistiques -> nettoyage automatique (imputation,
+  deduplication, outliers) -> score de qualite -> resume IA en langage naturel
+  -> analyse conversationnelle via chat -> visualisations interactives ->
+  modeles ML -> recommandations actionnables.
+
+- La capacite de l'Agent Orchestrateur (orchestrator.py) a :
+  * Classifier correctement l'intention via le LLM Claude en JSON structure
+  * Determiner quels agents mobiliser parmi les 5 disponibles
+  * Coordonner l'execution sequentielle des agents
+  * Gerer le flux de confirmation pour les calculs personnalises
+    (requires_confirmation / confirm_action)
+  * Produire des suggestions post-analyse contextuelles
+
+- La pertinence des 6 pipelines ML implementes :
+  * Classification : 3 algorithmes (Logistic Regression, Random Forest,
+    Gradient Boosting) avec selection automatique du meilleur par F1-score,
+    validation croisee, equilibrage des classes, feature importance
+  * Regression : 5 algorithmes (Lineaire, Ridge, Lasso, Random Forest,
+    Gradient Boosting) avec selection par R2
+  * Clustering : K-Means avec optimisation automatique du K par score de
+    silhouette, profilage detaille des segments
+  * Forecasting : Prophet avec detection de saisonnalite, intervalles de
+    confiance, analyse de tendance
+  * Arbre de decision : classification et regression interpretables avec
+    extraction de regles lisibles en langage naturel
+  * Reseau de neurones : MLP avec 4 architectures testees automatiquement,
+    courbe d'apprentissage, early stopping
+
+- L'experience utilisateur complete : interface de chat avec historique des
+  sessions, affichage des visualisations inline, requetes SQL visibles,
+  suggestions de suivi, actions en attente avec confirmation, tracabilite
+  des agents utilises (agent_trace).
+
+
+Elements hors perimetre
+--------------------------------------------------------------------------------
+
+- Les connecteurs cloud en temps reel (Google Sheets, Notion, Airtable,
+  Salesforce, HubSpot) ne sont pas implementes. Seul l'upload de fichiers
+  locaux (CSV, XLSX, XLS, JSON, Parquet) est fonctionnel.
+
+- La generation de rapports PDF/PowerPoint/Word via WeasyPrint, python-pptx et
+  python-docx est prevue dans les dependances (requirements.txt) mais le
+  endpoint /reports/generate est marque TODO dans le code — il cree l'entree
+  en base mais ne genere pas le fichier physique.
+
+- Le mode white-label, la personnalisation de la charte graphique et le
+  branding des rapports par cabinet.
+
+- La collaboration multi-utilisateurs en temps reel, le partage de dashboards
+  avec controle de permissions et les commentaires sur graphiques.
+
+- L'Agent Sentinelle (surveillance continue, alertes proactives, analyses
+  planifiees, detection d'anomalies en temps reel).
+
+- L'interpretabilite avancee via SHAP (la dependance est installee mais non
+  utilisee dans les pipelines actuels).
+
+- La conformite RGPD avancee (anonymisation automatique, droit a l'effacement).
+
+- Le deploiement en production a grande echelle (scalabilite, haute
+  disponibilite, SLA). Le POC fonctionne en Docker Compose local.
+
+
+Contraintes
+--------------------------------------------------------------------------------
+
+- Dependance au LLM externe : chaque requete utilisateur implique 2 a 4 appels
+  a l'API Claude d'Anthropic (classification d'intention, generation SQL,
+  interpretation des resultats, generation de suggestions). Les couts sont
+  proportionnels au volume d'utilisation et la latence depend du temps de
+  reponse de l'API.
+
+- Limites de donnees configurees dans le code :
+  * Maximum 1 000 000 lignes par dataset (ML_MAX_ROWS)
+  * Minimum 50 lignes pour les pipelines ML (ML_MIN_ROWS)
+  * Maximum 100 Mo par fichier uploade (MAX_UPLOAD_SIZE_MB)
+
+- Les modeles ML sont entraines a la volee a chaque requete. Aucune persistence
+  des modeles entraines n'est implementee — un meme modele est re-entraine
+  a chaque nouvelle demande.
+
+- Le POC utilise SQLite en developpement (base asynchrone via aiosqlite) pour
+  les metadonnees. PostgreSQL est prevu pour la production mais non configure.
+
+- L'Agent ML via le chat ne supporte que 3 taches (classification, clustering,
+  forecasting) tandis que l'API ML directe (/api/ml/run) supporte classification,
+  regression et decision_tree. Les reseaux de neurones sont codes mais pas
+  encore exposes via un endpoint.
+
+- Le nettoyage automatique impute les valeurs manquantes et supprime les
+  doublons mais n'offre pas d'interface utilisateur pour valider les
+  transformations avant application.
+
+- Chaque requete Text-to-SQL cree une connexion DuckDB ephemere qui charge
+  le fichier entier en memoire, ce qui peut etre couteux pour les gros datasets.

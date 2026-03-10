@@ -1,0 +1,300 @@
+================================================================================
+                        DATAVOX - DESCRIPTION DES FONCTIONNALITES
+              Plateforme SaaS d'Intelligence Analytique Augmentee par IA
+================================================================================
+
+
+1. PRESENTATION GENERALE
+--------------------------------------------------------------------------------
+
+DataVox est une plateforme SaaS d'analyse de donnees augmentee par intelligence
+artificielle. Elle transforme n'importe quelle source de donnees en rapports
+complets, modeles predictifs et recommandations actionnables grace a un systeme
+d'agents IA autonomes.
+
+Public cible : consultants, PME, analystes metier non-techniques.
+
+
+2. INGESTION ET IMPORT DE DONNEES
+--------------------------------------------------------------------------------
+
+- Import de fichiers : CSV, Excel (XLSX), JSON, Parquet
+- Upload par glisser-deposer (drag & drop) avec interface intuitive
+- Connecteurs cloud prevus : Google Sheets, Notion, Airtable
+- Connexions bases de donnees : PostgreSQL, MySQL, BigQuery, Snowflake
+- Connectivite API avec support OAuth
+- Integrations natives : Salesforce, HubSpot, Stripe, Shopify
+- Limite configurable par fichier (100 Mo par defaut)
+- Support de 50 a 1 000 000 de lignes par dataset
+
+
+3. PREPARATION ET NETTOYAGE DES DONNEES
+--------------------------------------------------------------------------------
+
+3.1 Profilage automatique
+    - Detection automatique des types de colonnes (numerique, categoriel,
+      date, texte, identifiant, vide)
+    - Statistiques descriptives par colonne (moyenne, ecart-type, quantiles)
+    - Analyse des valeurs manquantes
+    - Analyse de la distribution et de la cardinalite
+
+3.2 Nettoyage automatique
+    - Imputation des valeurs manquantes (moyenne, mediane, mode, forward-fill)
+    - Suppression des doublons avec piste d'audit
+    - Normalisation du texte (espaces, casse)
+    - Detection et traitement des valeurs aberrantes (methode IQR)
+    - Validation de la coherence des donnees
+    - Historique complet de toutes les transformations appliquees
+
+3.3 Score de qualite des donnees
+    - Score global de 0 a 100
+    - Metriques : completude, unicite, validite
+    - Evaluations specifiques aux types (categoriel, numerique)
+    - Recommandations pour ameliorer la qualite des donnees
+
+
+4. ANALYSE EXPLORATOIRE ET CONVERSATIONNELLE
+--------------------------------------------------------------------------------
+
+4.1 Interface de chat en langage naturel
+    - Posez vos questions d'analyse en francais
+    - L'IA interprete la question et genere la requete SQL appropriee
+    - Execution SQL sur moteur DuckDB integre
+    - Reponses en langage naturel avec explications claires
+    - Suggestions automatiques de questions de suivi
+    - Historique des sessions de conversation
+
+4.2 Tests statistiques
+    - Test t de Student (apparie et independant)
+    - ANOVA pour comparaisons multi-groupes
+    - Test du Chi-carre pour variables categorielles
+    - Analyse de correlation
+    - Tous les resultats avec p-values expliquees en francais
+
+4.3 Analyse multi-datasets
+    - Selection de plusieurs jeux de donnees dans une meme session
+    - Analyse croisee entre datasets
+
+
+5. SYSTEME D'AGENTS IA
+--------------------------------------------------------------------------------
+
+DataVox repose sur 6 agents IA specialises coordonnes par un orchestrateur :
+
+5.1 Agent Orchestrateur
+    - Point d'entree de toutes les requetes utilisateur
+    - Classification de l'intention (analytique, predictive, descriptive,
+      comparative, diagnostique, segmentation, calcul personnalise)
+    - Decomposition des taches et coordination des agents
+    - Gestion du contexte conversationnel
+    - Generation de suggestions post-analyse
+
+5.2 Agent Data
+    - Profilage des donnees
+    - Nettoyage et evaluation de la qualite
+    - Validation des donnees
+    - Tests statistiques
+
+5.3 Agent Analyste
+    - Generation de requetes SQL a partir du langage naturel (Text-to-SQL)
+    - Analyse statistique
+    - Interpretation des resultats en langage naturel
+
+5.4 Agent Machine Learning
+    - Selection automatique du modele adapte
+    - Delegation vers le pipeline ML appropriate
+    - Gestion de la classification, du clustering et des previsions
+
+5.5 Agent Visualisation
+    - Selection automatique du type de graphique optimal
+    - Configuration et generation des visualisations
+    - Support de 7+ types de graphiques
+    - Maximum 4 graphiques par reponse
+
+5.6 Agent Redacteur
+    - Transformation des resultats techniques en langage naturel
+    - Generation de rapports structures (8 sections)
+    - Creation de recommandations actionnables avec niveaux de priorite
+
+
+6. MACHINE LEARNING ET MODELES PREDICTIFS
+--------------------------------------------------------------------------------
+
+6.1 Classification
+    - Classification binaire et multi-classes
+    - 5 algorithmes : Regression Logistique, Random Forest, Gradient Boosting,
+      SVM, K-Neighbors
+    - Validation croisee et optimisation des hyperparametres
+    - Equilibrage automatique des classes desequilibrees
+    - Metriques : Accuracy, F1-Score, Precision, Recall, Matrice de confusion
+    - Importance des features
+
+6.2 Regression
+    - 5 algorithmes : Lineaire, Ridge, Lasso, Random Forest, Gradient Boosting
+    - Metriques : R2, MAE, RMSE
+    - Feature engineering automatique
+
+6.3 Clustering / Segmentation
+    - Algorithme K-Means avec selection automatique du K optimal
+    - Evaluation par score de silhouette
+    - Profilage et description des clusters
+    - Tailles des clusters et analyse des segments
+
+6.4 Previsions temporelles (Forecasting)
+    - Algorithme Facebook Prophet
+    - Detection automatique de la saisonnalite
+    - Analyse des tendances
+    - Intervalles de confiance pour les predictions
+    - Metriques : MAE, RMSE, MAPE
+    - Minimum requis : 10 points temporels
+
+6.5 Arbre de decision
+    - Classification interpretable avec regles explicites
+    - Exportation des regles en texte lisible
+
+6.6 Reseau de neurones
+    - Pipeline deep learning pour patterns complexes
+    - Selection automatique de l'architecture selon les donnees
+
+6.7 Feature Engineering automatique
+    - Imputation des valeurs manquantes
+    - Standardisation et mise a l'echelle
+    - Encodage des variables categorielles
+    - Production de DataFrames prets pour le ML
+
+
+7. VISUALISATION DES DONNEES
+--------------------------------------------------------------------------------
+
+7.1 Types de graphiques supportes
+    - Diagramme en barres (bar chart)
+    - Graphique en lignes (line chart)
+    - Nuage de points (scatter plot)
+    - Carte de chaleur (heatmap)
+    - Diagramme circulaire (pie chart)
+    - Histogramme
+    - Boite a moustaches (boxplot)
+
+7.2 Caracteristiques
+    - Visualisations interactives avec Plotly
+    - Selection automatique du type de graphique optimal selon les donnees
+    - Construction de tableaux de bord personnalises (choix des axes)
+    - Rendu cote client avec Recharts en complement
+
+
+8. GENERATION DE RAPPORTS
+--------------------------------------------------------------------------------
+
+8.1 Structure du rapport (8 sections)
+    1. Resume executif
+    2. Contexte et perimetre
+    3. Analyse descriptive
+    4. Analyse approfondie / Modele ML
+    5. Insights et anomalies
+    6. Recommandations actionnables (avec priorite : immediat, court terme,
+       long terme)
+    7. Limites et biais
+    8. Annexes
+
+8.2 Formats d'export
+    - PDF (mise en page professionnelle)
+    - PowerPoint (pret pour presentation)
+    - Word / DOCX (editable)
+    - HTML (interactif)
+
+8.3 Caracteristiques
+    - Score de confiance pour chaque analyse
+    - Recommandations priorisees
+    - Tracabilite des agents utilises (agent trace)
+
+
+9. GESTION DES ESPACES DE TRAVAIL (WORKSPACES)
+--------------------------------------------------------------------------------
+
+- Creation, consultation et suppression d'espaces de travail
+- Isolation multi-projets (chaque workspace est independant)
+- Association de datasets, analyses, rapports et sessions de chat par workspace
+- Affichage du plan de l'utilisateur
+
+
+10. AUTHENTIFICATION ET SECURITE
+--------------------------------------------------------------------------------
+
+- Inscription et connexion via Supabase Auth
+- Authentification par tokens JWT (expiration 24h)
+- Hashage des mots de passe avec bcrypt
+- Gestion CORS configurable
+- Injection automatique du token dans toutes les requetes API
+- Deconnexion securisee
+
+
+11. INTERFACE UTILISATEUR (FRONTEND)
+--------------------------------------------------------------------------------
+
+11.1 Pages principales
+     - Page d'accueil avec presentation des fonctionnalites et tarifs
+     - Page de connexion / inscription
+     - Tableau de bord (dashboard) avec liste des workspaces
+     - Vue workspace avec gestion des datasets
+     - Interface de chat conversationnel avec l'IA
+
+11.2 Composants cles
+     - Upload de fichiers par drag & drop
+     - Explorateur de donnees avec apercu
+     - Chat avec affichage des visualisations et requetes SQL
+     - Rendu de graphiques interactifs
+     - Vue ML pour les resultats de modeles
+     - Vue rapport pour la consultation des analyses
+     - Systeme de notifications (toast)
+
+11.3 Experience utilisateur
+     - Interface en francais
+     - Design moderne avec TailwindCSS et shadcn/ui
+     - Navigation fluide avec Next.js App Router
+     - Actions en attente avec flux de confirmation
+     - Suggestions de suivi apres chaque analyse
+
+
+12. PLANS TARIFAIRES
+--------------------------------------------------------------------------------
+
+- Starter : acces de base
+- Business : fonctionnalites avancees
+- Cabinet : pour les cabinets de conseil
+- Enterprise : solution complete personnalisee
+
+
+13. STACK TECHNIQUE
+--------------------------------------------------------------------------------
+
+Backend :
+  - FastAPI (Python) + Uvicorn
+  - SQLAlchemy 2.0 (async) + PostgreSQL / SQLite
+  - Celery + Redis (taches asynchrones)
+  - Anthropic Claude API (LLM)
+  - DuckDB (moteur SQL in-process)
+  - Pandas, Polars, NumPy (traitement de donnees)
+  - Scikit-learn, XGBoost, Prophet, SHAP (ML)
+  - SciPy, Statsmodels (statistiques)
+  - Plotly, Kaleido (visualisations)
+  - WeasyPrint, python-pptx, python-docx (rapports)
+
+Frontend :
+  - Next.js 16 + React 19
+  - TypeScript
+  - TailwindCSS 4 + shadcn/ui
+  - Plotly.js + Recharts (graphiques)
+  - Axios (client HTTP)
+  - Supabase Auth Helpers
+  - TanStack React Query (gestion d'etat serveur)
+
+Infrastructure :
+  - Docker + Docker Compose
+  - Redis 7 (cache)
+  - Deploiement : Vercel (frontend), Railway/AWS ECS (backend)
+
+
+================================================================================
+                           Document genere pour DataVox
+                     Plateforme d'Intelligence Analytique par IA
+================================================================================

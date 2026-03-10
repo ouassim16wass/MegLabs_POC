@@ -1,0 +1,51 @@
+client_id,nom,region,date_achat,produit,categorie,montant,quantite,satisfaction,canal
+1,Alice Martin,Ile-de-France,2024-01-15,Laptop Pro,Electronique,1299.99,1,4.5,Web
+2,Bob Dupont,Auvergne-Rhone-Alpes,2024-01-18,Casque Audio,Electronique,89.99,2,3.8,Magasin
+3,Claire Leroy,Occitanie,2024-01-22,Bureau Ergonomique,Mobilier,459.00,1,4.2,Web
+4,David Moreau,Bretagne,2024-02-01,Souris Sans Fil,Electronique,34.99,3,4.0,Web
+5,Emma Bernard,Ile-de-France,2024-02-05,Chaise Gaming,Mobilier,349.99,1,4.7,Magasin
+6,Francois Petit,Nouvelle-Aquitaine,2024-02-10,Ecran 27 pouces,Electronique,399.00,1,3.5,Web
+7,Grace Thomas,Provence-Alpes-Cote d'Azur,2024-02-14,Clavier Mecanique,Electronique,129.99,1,4.8,Web
+8,Hugo Robert,Ile-de-France,2024-02-20,Lampe de Bureau,Mobilier,59.99,2,4.1,Magasin
+9,Isabelle Richard,Hauts-de-France,2024-03-01,Webcam HD,Electronique,79.99,1,3.9,Web
+10,Jules Durand,Auvergne-Rhone-Alpes,2024-03-05,Laptop Pro,Electronique,1299.99,1,4.3,Web
+11,Karine Simon,Occitanie,2024-03-10,Bureau Ergonomique,Mobilier,459.00,1,2.8,Magasin
+12,Laurent Michel,Bretagne,2024-03-15,Casque Audio,Electronique,89.99,1,4.6,Web
+13,Marie Lefebvre,Ile-de-France,2024-03-20,Chaise Gaming,Mobilier,349.99,2,4.4,Web
+14,Nicolas Garcia,Nouvelle-Aquitaine,2024-04-01,Ecran 27 pouces,Electronique,399.00,1,3.2,Magasin
+15,Olivia Martinez,Provence-Alpes-Cote d'Azur,2024-04-05,Souris Sans Fil,Electronique,34.99,5,4.9,Web
+16,Pierre Lopez,Ile-de-France,2024-04-10,Laptop Pro,Electronique,1299.99,1,4.0,Magasin
+17,Quentin Gonzalez,Hauts-de-France,2024-04-15,Clavier Mecanique,Electronique,129.99,2,3.7,Web
+18,Rachel Wilson,Auvergne-Rhone-Alpes,2024-04-20,Lampe de Bureau,Mobilier,59.99,1,4.5,Web
+19,Sophie Anderson,Occitanie,2024-05-01,Bureau Ergonomique,Mobilier,459.00,1,4.1,Magasin
+20,Thomas Taylor,Bretagne,2024-05-05,Webcam HD,Electronique,79.99,2,3.6,Web
+21,Alice Martin,Ile-de-France,2024-05-10,Casque Audio,Electronique,89.99,1,4.2,Web
+22,Bob Dupont,Auvergne-Rhone-Alpes,2024-05-15,Chaise Gaming,Mobilier,349.99,1,4.8,Magasin
+23,Claire Leroy,Occitanie,2024-06-01,Laptop Pro,Electronique,1299.99,1,4.6,Web
+24,David Moreau,Bretagne,2024-06-05,Ecran 27 pouces,Electronique,399.00,2,3.4,Web
+25,Emma Bernard,Ile-de-France,2024-06-10,Souris Sans Fil,Electronique,34.99,4,4.3,Magasin
+26,Francois Petit,Nouvelle-Aquitaine,2024-06-15,Clavier Mecanique,Electronique,129.99,1,4.0,Web
+27,Grace Thomas,Provence-Alpes-Cote d'Azur,2024-06-20,Bureau Ergonomique,Mobilier,459.00,1,4.9,Web
+28,Hugo Robert,Ile-de-France,2024-07-01,Lampe de Bureau,Mobilier,59.99,3,3.8,Magasin
+29,Isabelle Richard,Hauts-de-France,2024-07-05,Webcam HD,Electronique,79.99,1,4.4,Web
+30,Jules Durand,Auvergne-Rhone-Alpes,2024-07-10,Laptop Pro,Electronique,1299.99,2,4.7,Magasin
+31,Karine Simon,Occitanie,2024-07-15,Casque Audio,Electronique,89.99,1,3.1,Web
+32,Laurent Michel,Bretagne,2024-07-20,Chaise Gaming,Mobilier,349.99,1,4.5,Web
+33,Marie Lefebvre,Ile-de-France,2024-08-01,Ecran 27 pouces,Electronique,399.00,1,4.2,Magasin
+34,Nicolas Garcia,Nouvelle-Aquitaine,2024-08-05,Souris Sans Fil,Electronique,34.99,2,3.9,Web
+35,Olivia Martinez,Provence-Alpes-Cote d'Azur,2024-08-10,Bureau Ergonomique,Mobilier,459.00,1,4.6,Web
+36,Pierre Lopez,Ile-de-France,2024-08-15,Clavier Mecanique,Electronique,129.99,1,4.1,Magasin
+37,Quentin Gonzalez,Hauts-de-France,2024-08-20,Laptop Pro,Electronique,1299.99,1,3.5,Web
+38,Rachel Wilson,Auvergne-Rhone-Alpes,2024-09-01,Lampe de Bureau,Mobilier,59.99,2,4.3,Web
+39,Sophie Anderson,Occitanie,2024-09-05,Webcam HD,Electronique,79.99,1,4.0,Magasin
+40,Thomas Taylor,Bretagne,2024-09-10,Casque Audio,Electronique,89.99,3,4.8,Web
+41,Alice Martin,Ile-de-France,2024-09-15,Chaise Gaming,Mobilier,349.99,1,4.4,Web
+42,Bob Dupont,Auvergne-Rhone-Alpes,2024-09-20,Ecran 27 pouces,Electronique,399.00,1,3.7,Magasin
+43,Claire Leroy,Occitanie,2024-10-01,Laptop Pro,Electronique,1299.99,1,4.9,Web
+44,David Moreau,Bretagne,2024-10-05,Souris Sans Fil,Electronique,34.99,2,4.2,Web
+45,Emma Bernard,Ile-de-France,2024-10-10,Bureau Ergonomique,Mobilier,459.00,1,3.6,Magasin
+46,Francois Petit,Nouvelle-Aquitaine,2024-10-15,Clavier Mecanique,Electronique,129.99,3,4.5,Web
+47,Grace Thomas,Provence-Alpes-Cote d'Azur,2024-10-20,Lampe de Bureau,Mobilier,59.99,1,4.1,Web
+48,Hugo Robert,Ile-de-France,2024-11-01,Webcam HD,Electronique,79.99,1,3.3,Magasin
+49,Isabelle Richard,Hauts-de-France,2024-11-05,Laptop Pro,Electronique,1299.99,1,4.7,Web
+50,Jules Durand,Auvergne-Rhone-Alpes,2024-11-10,Casque Audio,Electronique,89.99,2,4.0,Magasin
