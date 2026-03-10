@@ -412,18 +412,18 @@ export default function DataExplorer({ datasetId, workspaceId, onAnalysisDone, o
                           )}
                         </>
                       )}
-                      {colType === "categorical" && profile.top_values && (
+                      {colType === "categorical" && profile.top_values ? (
                         <div className="col-span-2 mt-1">
                           <span className="text-slate-500">Top valeurs:</span>
                           <div className="flex flex-wrap gap-1 mt-1">
                             {Object.entries(profile.top_values as Record<string, number>).slice(0, 5).map(([val, count]) => (
                               <span key={val} className="bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded text-[10px]">
-                                {val} ({count})
+                                {val} ({String(count)})
                               </span>
                             ))}
                           </div>
                         </div>
-                      )}
+                      ) : null}
                       {colType === "datetime" && (
                         <>
                           {profile.min_date && (

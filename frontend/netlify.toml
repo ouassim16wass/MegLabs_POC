@@ -4,9 +4,7 @@
 
 [build.environment]
   NODE_VERSION = "20"
-
-[[plugins]]
-  package = "@netlify/plugin-nextjs"
+  NEXT_PRIVATE_STANDALONE = "true"
 
 # Empêcher l'indexation par les moteurs de recherche
 [[headers]]
