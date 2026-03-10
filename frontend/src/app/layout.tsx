@@ -14,9 +14,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "DataVox - Intelligence Analytique par IA",
+  title: "MegLabs - Intelligence Analytique par IA",
   description:
     "Plateforme SaaS d'analyse de donnees augmentee par agents IA",
+  robots: {
+    index: false,
+    follow: false,
+  },
 };
 
 export default function RootLayout({

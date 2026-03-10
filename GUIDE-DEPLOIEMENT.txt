@@ -1,0 +1,217 @@
+================================================================================
+          GUIDE DE DEPLOIEMENT MEGLABS — Netlify (Frontend) + Render (Backend)
+================================================================================
+
+IMPORTANT : Seules les personnes ayant le lien pourront acceder au site.
+Le site est configure pour ne PAS apparaitre dans Google (noindex, robots.txt).
+
+================================================================================
+PREREQUIS
+================================================================================
+
+1. Un compte GitHub (pour heberger le code)
+2. Un compte Netlify gratuit — https://app.netlify.com/signup
+3. Un compte Render gratuit — https://dashboard.render.com/register
+4. Tes cles API (deja dans ton .env) :
+   - Supabase URL + Key + Service Role Key
+   - Anthropic API Key
+   - JWT Secret Key
+
+
+================================================================================
+ETAPE 1 — Pousser le code sur GitHub (repo PRIVE)
+================================================================================
+
+1. Creer un repo PRIVE sur GitHub :
+   - Va sur https://github.com/new
+   - Nom : meglabs (ou ce que tu veux)
+   - IMPORTANT : choisis "Private" (pas Public) pour la confidentialite
+   - Ne coche rien (pas de README, pas de .gitignore)
+
+2. Dans un terminal, depuis le dossier "projet file rouge" :
+
+   git init
+   git add .
+   git commit -m "Initial commit - MegLabs POC"
+   git branch -M main
+   git remote add origin https://github.com/TON-USERNAME/meglabs.git
+   git push -u origin main
+
+   VERIFIE que le .env n'est PAS pousse (il est dans .gitignore).
+
+
+================================================================================
+ETAPE 2 — Deployer le BACKEND sur Render.com (gratuit)
+================================================================================
+
+1. Va sur https://dashboard.render.com
+2. Clique "New +" > "Web Service"
+3. Connecte ton repo GitHub "meglabs"
+4. Configure :
+   - Name : meglabs-api
+   - Region : Frankfurt (EU) ou Oregon (US)
+   - Root Directory : backend
+   - Runtime : Docker
+   - Instance Type : Free
+5. Ajoute les variables d'environnement (Environment > Add Environment Variable) :
+
+   SUPABASE_URL             = https://gggwjnkbvjrpssuvfqjy.supabase.co
+   SUPABASE_KEY             = (ta cle anon Supabase)
+   SUPABASE_SERVICE_ROLE_KEY = (ta cle service role Supabase)
+   DATABASE_URL             = sqlite+aiosqlite:///./datavox.db
+   ANTHROPIC_API_KEY        = (ta cle Anthropic)
+   JWT_SECRET_KEY           = (un secret fort, par ex: meglabs-prod-secret-2025)
+   REDIS_URL                = redis://localhost:6379/0
+
+   NOTE : Sur le plan gratuit de Render, Redis n'est pas disponible.
+   Le backend fonctionnera sans Redis (Celery ne sera pas actif, mais
+   toutes les fonctionnalites principales marchent sans).
+
+6. Clique "Create Web Service"
+7. Attends le build (5-10 min la premiere fois)
+8. Note l'URL generee, par exemple :
+   https://meglabs-api.onrender.com
+
+9. TESTE que ca marche :
+   Ouvre dans ton navigateur : https://meglabs-api.onrender.com/api/health
+   Tu dois voir : {"status":"healthy","app":"DataVox","version":"0.1.0"}
+
+   NOTE IMPORTANTE : Sur le plan gratuit de Render, le service s'eteint
+   apres 15 min d'inactivite. Le premier appel apres une pause prend
+   ~30 secondes (cold start). C'est normal pour un POC.
+
+
+================================================================================
+ETAPE 3 — Deployer le FRONTEND sur Netlify
+================================================================================
+
+1. Va sur https://app.netlify.com
+2. Clique "Add new site" > "Import an existing project"
+3. Connecte ton repo GitHub "meglabs"
+4. Configure le build :
+   - Base directory : frontend
+   - Build command : npm run build
+   - Publish directory : frontend/.next
+5. Ajoute les variables d'environnement (Site settings > Environment variables) :
+
+   NEXT_PUBLIC_API_URL        = https://meglabs-api.onrender.com
+   NEXT_PUBLIC_SUPABASE_URL   = https://gggwjnkbvjrpssuvfqjy.supabase.co
+   NEXT_PUBLIC_SUPABASE_ANON_KEY = (ta cle anon Supabase)
+
+   IMPORTANT : L'URL de l'API doit etre celle de ton backend Render
+   (sans slash final).
+
+6. Clique "Deploy site"
+7. Attends le build (3-5 min)
+
+
+================================================================================
+ETAPE 4 — Rendre le site accessible UNIQUEMENT par lien
+================================================================================
+
+Le site est deja configure pour ne pas apparaitre dans Google :
+- robots.txt bloque tous les moteurs de recherche
+- Balise meta "noindex, nofollow" dans le layout
+- Header HTTP X-Robots-Tag sur toutes les pages
+
+Pour plus de confidentialite :
+
+Option A — Changer le nom du site (gratuit) :
+   1. Netlify > Site settings > Domain management > Site name
+   2. Change le nom en quelque chose de non devinable :
+      Ex: meglabs-poc-xk9m2.netlify.app
+   3. Seules les personnes a qui tu donnes ce lien pourront y acceder
+
+Option B — Ajouter une protection par mot de passe (Netlify Pro, 19$/mois) :
+   1. Netlify > Site settings > Access control > Visitor access
+   2. Active "Password protection"
+   3. Definis un mot de passe
+   4. Toute personne visitant le site devra entrer le mot de passe
+
+Option A est suffisante pour un POC.
+
+
+================================================================================
+ETAPE 5 — Configurer Supabase (CORS)
+================================================================================
+
+Va dans ton projet Supabase :
+1. Settings > API > Allowed origins
+2. Ajoute l'URL de ton frontend Netlify :
+   https://ton-site.netlify.app
+
+Sans ca, l'authentification ne fonctionnera pas depuis le site deploye.
+
+
+================================================================================
+ETAPE 6 — Verifier que tout fonctionne
+================================================================================
+
+Checklist de test :
+
+[ ] 1. Ouvrir https://ton-site.netlify.app
+       -> La landing page s'affiche
+
+[ ] 2. Cliquer "Commencer gratuitement" > S'inscrire
+       -> L'inscription fonctionne (verifier dans Supabase > Authentication)
+
+[ ] 3. Se connecter
+       -> Redirection vers le dashboard
+
+[ ] 4. Creer un workspace
+       -> Le workspace apparait dans la liste
+
+[ ] 5. Uploader un fichier CSV (utiliser sample_data.csv)
+       -> Le fichier est uploade, le profilage s'affiche
+
+[ ] 6. Aller dans le chat, selectionner le dataset
+       -> Poser une question : "Quel est le chiffre d'affaires total ?"
+       -> L'IA repond avec des chiffres et un graphique
+
+[ ] 7. Tester le ML : lancer une classification ou un clustering
+       -> Les resultats s'affichent avec metriques et visualisations
+
+
+================================================================================
+DEPANNAGE
+================================================================================
+
+Probleme : Le frontend ne se connecte pas au backend
+-> Verifier NEXT_PUBLIC_API_URL dans les variables Netlify
+-> Verifier que le backend Render est bien demarre (pas en cold start)
+-> Ouvrir la console du navigateur (F12) et verifier les erreurs CORS
+
+Probleme : Erreur CORS
+-> Ajouter l'URL Netlify dans les CORS du backend.
+   Le backend autorise deja toutes les origines (allow_origins=["*"]),
+   donc ca devrait marcher. Si ce n'est pas le cas, verifier que
+   l'URL dans NEXT_PUBLIC_API_URL est correcte (https, pas http).
+
+Probleme : "502 Bad Gateway" sur Render
+-> Le service est probablement en cold start. Attends 30 secondes
+   et rafraichis la page.
+
+Probleme : Le build Netlify echoue
+-> Verifier que la version de Node est 20+ (configure dans netlify.toml)
+-> Verifier les logs de build dans Netlify > Deploys > dernier deploy
+
+Probleme : "Module not found" pendant le build
+-> S'assurer que les dependances sont installees :
+   cd frontend && npm install && npm run build
+
+Probleme : L'upload de fichier echoue
+-> Sur Render gratuit, le filesystem est ephemere. Les fichiers uploades
+   seront perdus a chaque redemarrage. Pour un POC c'est acceptable.
+   Pour la production, utiliser Supabase Storage ou S3.
+
+
+================================================================================
+RESUME DES URLS FINALES
+================================================================================
+
+Frontend : https://ton-site.netlify.app       (a donner aux evaluateurs)
+Backend  : https://meglabs-api.onrender.com   (utilise par le frontend)
+API Doc  : https://meglabs-api.onrender.com/docs  (documentation Swagger auto)
+
+Partage uniquement le lien du FRONTEND aux personnes qui doivent tester.
+================================================================================
