@@ -8,68 +8,134 @@ Hypotheses du POC
 
 - Un systeme multi-agents IA (6 agents specialises + 1 orchestrateur) peut
   decomposer et traiter de facon autonome des requetes analytiques complexes
-  en classifiant l'intention utilisateur (analytique, predictive, descriptive,
-  comparative, diagnostique, segmentation, calcul personnalise).
+  en classifiant l'intention utilisateur en 8 categories (analytique, predictive,
+  descriptive, comparative, diagnostique, segmentation, calcul personnalise,
+  rapport) via le LLM Claude en reponse JSON structuree.
 
 - Le langage naturel francais est une interface suffisante pour piloter
-  l'ensemble du cycle d'analyse : de l'exploration des donnees jusqu'a la
-  generation de modeles ML, sans formation technique prealable.
+  l'ensemble du cycle d'analyse : de l'upload des fichiers jusqu'a la
+  generation de modeles ML et de rapports complets, sans formation technique
+  prealable ni connaissance en programmation ou en statistiques.
 
 - Les pipelines de machine learning (classification, regression, clustering,
   forecasting, arbre de decision, reseau de neurones) peuvent etre selectionnes,
-  configures et executes automatiquement par l'Agent ML avec des resultats
-  fiables, des metriques interpretables et des recommandations actionnables.
+  configures et executes automatiquement par l'Agent ML, en comparant plusieurs
+  algorithmes (3 a 5 selon la tache) et en selectionnant le meilleur via des
+  metriques objectives (F1-score, R2, silhouette), avec des resultats fiables,
+  des metriques interpretables et des recommandations actionnables.
 
-- Un moteur SQL in-process (DuckDB) permet d'interroger directement des fichiers
-  locaux (CSV, Excel) via du Text-to-SQL genere par le LLM, avec des
-  performances suffisantes pour un usage interactif.
+- Un moteur SQL in-process (DuckDB 1.1.3) permet d'interroger directement des
+  fichiers locaux (CSV via read_csv_auto, Excel via st_read) avec du Text-to-SQL
+  genere par le LLM, avec des performances suffisantes pour un usage interactif
+  et une correction automatique des noms de tables inventes par le modele.
 
-- Le profilage automatique a l'upload (detection de types, statistiques
-  descriptives, score de qualite 0-100) fournit un contexte suffisant pour que
-  les agents IA produisent des analyses pertinentes des la premiere question.
+- Le profilage automatique a l'upload — detection semantique des types (numeric,
+  categorical, datetime, text, identifier, empty), statistiques descriptives
+  par colonne (moyenne, ecart-type, min, max, quantiles, skewness, kurtosis,
+  outliers IQR), score de qualite 0-100 sur 4 dimensions — fournit un contexte
+  suffisant pour que les agents IA produisent des analyses pertinentes des la
+  premiere question.
 
 - L'Agent Visualisation peut suggerer automatiquement le type de graphique
-  optimal (bar, line, scatter, pie, heatmap, histogram, boxplot) en fonction
-  de la structure des donnees sans intervention humaine.
+  optimal en fonction de la structure des donnees sans intervention humaine :
+  date+numerique -> line, categoriel+numerique -> bar, 2 numeriques -> scatter,
+  1 categoriel -> pie, avec detection automatique des unites (EUR, %, jours).
+
+- Un dashboard BI peut etre genere entierement par l'IA en deux phases :
+  generation de specifications de graphiques par le LLM, execution contre les
+  donnees reelles, puis interpretation des chiffres obtenus par un second appel
+  LLM, avec detection de problemes et proposition de solutions.
 
 
 Ce que le POC cherche a valider
 --------------------------------------------------------------------------------
 
 - La chaine complete de traitement implementee de bout en bout :
-  upload fichier (CSV/Excel/JSON/Parquet) -> profilage automatique avec
-  detection de types et statistiques -> nettoyage automatique (imputation,
-  deduplication, outliers) -> score de qualite -> resume IA en langage naturel
-  -> analyse conversationnelle via chat -> visualisations interactives ->
-  modeles ML -> recommandations actionnables.
+  upload fichier (CSV/XLSX/XLS/JSON/Parquet, max 100 Mo) -> profilage
+  automatique avec detection semantique de types et statistiques par colonne ->
+  nettoyage automatique (imputation adaptee : mediane si asymetrique, moyenne si
+  symetrique, mode si categoriel, forward-fill si temporel ; deduplication ;
+  normalisation textuelle ; detection d'outliers IQR) -> score de qualite 0-100
+  sur 4 dimensions (completude, unicite, validite, coherence) -> resume IA en
+  langage naturel genere par l'Agent Redacteur -> analyse conversationnelle
+  via chat multi-agents -> visualisations interactives (Recharts + Plotly) ->
+  modeles ML avec metriques et feature importance -> recommandations actionnables
+  priorisees -> rapport complet en 8 sections.
 
-- La capacite de l'Agent Orchestrateur (orchestrator.py) a :
-  * Classifier correctement l'intention via le LLM Claude en JSON structure
+- La capacite de l'Agent Orchestrateur (orchestrator.py, 350+ lignes) a :
+  * Classifier correctement l'intention via Claude en JSON structure avec
+    les champs : intent, agents_needed, reasoning, requires_confirmation
   * Determiner quels agents mobiliser parmi les 5 disponibles
-  * Coordonner l'execution sequentielle des agents
+  * Coordonner l'execution sequentielle des agents specialises
   * Gerer le flux de confirmation pour les calculs personnalises
-    (requires_confirmation / confirm_action)
-  * Produire des suggestions post-analyse contextuelles
+    (requires_confirmation / confirm_action avec detection de mots-cles :
+    oui, yes, ok, valide, confirmer, execute, go)
+  * Produire des suggestions post-analyse contextuelles selon le type
+    d'intention (analytique -> evolution temporelle, predictive ->
+    identification des facteurs, etc.)
+  * Assurer un fallback : si le SQL echoue, utiliser un echantillon de donnees
+    reelles pour repondre directement via Claude
 
-- La pertinence des 6 pipelines ML implementes :
-  * Classification : 3 algorithmes (Logistic Regression, Random Forest,
-    Gradient Boosting) avec selection automatique du meilleur par F1-score,
-    validation croisee, equilibrage des classes, feature importance
-  * Regression : 5 algorithmes (Lineaire, Ridge, Lasso, Random Forest,
-    Gradient Boosting) avec selection par R2
-  * Clustering : K-Means avec optimisation automatique du K par score de
-    silhouette, profilage detaille des segments
-  * Forecasting : Prophet avec detection de saisonnalite, intervalles de
-    confiance, analyse de tendance
-  * Arbre de decision : classification et regression interpretables avec
-    extraction de regles lisibles en langage naturel
-  * Reseau de neurones : MLP avec 4 architectures testees automatiquement,
-    courbe d'apprentissage, early stopping
+- La pertinence des 6 pipelines ML implementes dans le module ml/ :
 
-- L'experience utilisateur complete : interface de chat avec historique des
-  sessions, affichage des visualisations inline, requetes SQL visibles,
-  suggestions de suivi, actions en attente avec confirmation, tracabilite
-  des agents utilises (agent_trace).
+  * Classification (classification.py) : 3 algorithmes compares (Logistic
+    Regression, Random Forest 200 arbres, Gradient Boosting 150 arbres),
+    selection automatique du meilleur par F1 weighted, validation croisee
+    5 folds, equilibrage des classes (class_weight="balanced"), metriques
+    (accuracy, F1, precision, recall), matrice de confusion, feature
+    importance, score de confiance base sur accuracy + CV mean + CV std +
+    taille du dataset
+
+  * Regression (regression.py) : 5 algorithmes compares (Lineaire, Ridge,
+    Lasso, Random Forest 150 arbres profondeur 12, Gradient Boosting),
+    selection par R2, validation croisee, metriques (R2, MAE, RMSE, MAPE),
+    graphique reel vs predit, comparaison des modeles
+
+  * Clustering (clustering.py) : K-Means avec recherche automatique du K
+    optimal par maximisation du score de silhouette (K de 2 a 10-15),
+    normalisation automatique, profilage detaille de chaque segment
+    (features distinctives vs moyenne globale), importance des features
+    par variance inter-clusters, graphique de repartition des clusters
+
+  * Forecasting (forecasting.py) : Facebook Prophet avec detection
+    automatique de saisonnalite (yearly, weekly), changepoint prior 0.05,
+    split 80/20 pour evaluation, metriques (MAE, RMSE, MAPE), analyse de
+    tendance (direction, force, variation recente en %), prevision avec
+    intervalles de confiance (yhat_lower, yhat_upper), minimum 10 points
+    historiques requis
+
+  * Arbre de decision (decision_tree.py) : auto-detection classification
+    vs regression, 4 profondeurs testees (3, 4, 5, 7), extraction de regles
+    lisibles en langage naturel ("SI condition ET condition ALORS prediction"
+    avec nombre d'echantillons), top 15 regles triees par nombre
+    d'echantillons, representation textuelle de l'arbre
+
+  * Reseau de neurones (neural_network.py) : MLP (Multi-Layer Perceptron),
+    4 architectures testees ((64), (128,64), (256,128,64), (128,64,32)),
+    activation ReLU, optimiseur Adam, learning rate adaptatif 0.001, early
+    stopping patience 15, courbes d'apprentissage (loss), classification
+    et regression supportees
+
+  * Feature Engineering automatique (feature_eng.py) : decomposition des
+    dates (mois, jour semaine, trimestre), one-hot encoding des
+    categorielles (max 15 modalites), suppression des features quasi-
+    constantes (variance < 0.01), suppression des correlations > 0.95
+
+- L'experience utilisateur complete en 5 etapes dans le workspace :
+  1. Donnees : upload drag-and-drop, liste des datasets avec score qualite
+  2. Exploration & Nettoyage : apercu tabulaire, profilage par colonne,
+     nettoyage automatique avec audit trail
+  3. Dashboard BI : selection d'axes d'analyse, generation IA de KPIs et
+     graphiques avec interpretations, detection de problemes
+  4. IA & Predictions : suggestions ML contextuelles, lancement d'analyses,
+     resultats avec score de fiabilite 0-10, feature importance, regles
+  5. Rapport : generation automatique en 10 sections, resume executif,
+     recommandations priorisees, export PDF
+
+- L'interface de chat avec : historique de sessions persistant, selection
+  multi-datasets, affichage inline des visualisations et des requetes SQL,
+  suggestions de suivi cliquables, actions en attente avec confirmation,
+  tracabilite des agents utilises (agent_trace)
 
 
 Elements hors perimetre
@@ -81,8 +147,8 @@ Elements hors perimetre
 
 - La generation de rapports PDF/PowerPoint/Word via WeasyPrint, python-pptx et
   python-docx est prevue dans les dependances (requirements.txt) mais le
-  endpoint /reports/generate est marque TODO dans le code — il cree l'entree
-  en base mais ne genere pas le fichier physique.
+  endpoint /reports/generate cree l'entree en base sans generer le fichier
+  physique.
 
 - Le mode white-label, la personnalisation de la charte graphique et le
   branding des rapports par cabinet.
@@ -93,13 +159,14 @@ Elements hors perimetre
 - L'Agent Sentinelle (surveillance continue, alertes proactives, analyses
   planifiees, detection d'anomalies en temps reel).
 
-- L'interpretabilite avancee via SHAP (la dependance est installee mais non
-  utilisee dans les pipelines actuels).
+- L'interpretabilite avancee via SHAP (la dependance 0.46.0 est installee
+  mais non utilisee dans les pipelines actuels).
 
 - La conformite RGPD avancee (anonymisation automatique, droit a l'effacement).
 
 - Le deploiement en production a grande echelle (scalabilite, haute
-  disponibilite, SLA). Le POC fonctionne en Docker Compose local.
+  disponibilite, SLA). Le POC est deploye sur Render (backend) et
+  Netlify (frontend) en tier gratuit.
 
 
 Contraintes
@@ -109,12 +176,14 @@ Contraintes
   a l'API Claude d'Anthropic (classification d'intention, generation SQL,
   interpretation des resultats, generation de suggestions). Les couts sont
   proportionnels au volume d'utilisation et la latence depend du temps de
-  reponse de l'API.
+  reponse de l'API (~1-3 secondes par appel).
 
 - Limites de donnees configurees dans le code :
   * Maximum 1 000 000 lignes par dataset (ML_MAX_ROWS)
   * Minimum 50 lignes pour les pipelines ML (ML_MIN_ROWS)
   * Maximum 100 Mo par fichier uploade (MAX_UPLOAD_SIZE_MB)
+  * Maximum 500 lignes affichees dans les resultats SQL
+  * Maximum 15 modalites pour l'encodage one-hot des categorielles
 
 - Les modeles ML sont entraines a la volee a chaque requete. Aucune persistence
   des modeles entraines n'est implementee — un meme modele est re-entraine
@@ -124,9 +193,9 @@ Contraintes
   les metadonnees. PostgreSQL est prevu pour la production mais non configure.
 
 - L'Agent ML via le chat ne supporte que 3 taches (classification, clustering,
-  forecasting) tandis que l'API ML directe (/api/ml/run) supporte classification,
-  regression et decision_tree. Les reseaux de neurones sont codes mais pas
-  encore exposes via un endpoint.
+  forecasting) tandis que l'API ML directe (/api/v1/ml/run) supporte
+  classification, regression et decision_tree. Les reseaux de neurones sont
+  codes mais pas encore exposes via un endpoint.
 
 - Le nettoyage automatique impute les valeurs manquantes et supprime les
   doublons mais n'offre pas d'interface utilisateur pour valider les
@@ -134,3 +203,7 @@ Contraintes
 
 - Chaque requete Text-to-SQL cree une connexion DuckDB ephemere qui charge
   le fichier entier en memoire, ce qui peut etre couteux pour les gros datasets.
+
+- Sur le tier gratuit de Render, le backend s'eteint apres 15 minutes
+  d'inactivite (cold start de ~30 secondes) et le systeme de fichiers est
+  ephemere (les fichiers uploades sont perdus au redemarrage).

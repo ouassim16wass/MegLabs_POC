@@ -6,107 +6,183 @@ TECHNIQUE
 Architecture de la solution
 --------------------------------------------------------------------------------
 
-MegLabs repose sur une architecture client-serveur decouplée en trois couches,
-orchestree via Docker Compose :
+MegLabs repose sur une architecture client-serveur decouplée en trois couches :
 
 1. FRONTEND (Next.js 16 / React 19 / TypeScript)
-   Application web SPA avec App Router. Pages implementees :
-   - Landing page avec presentation et 4 plans tarifaires
+   Application web avec App Router et rendu hybride (SSR + statique).
+   Pages implementees :
+   - Landing page minimaliste avec accroche et appel a l'action
    - Authentification (inscription / connexion via Supabase Auth)
    - Dashboard : liste des workspaces, creation, suppression
-   - Workspace : gestion des datasets (upload, apercu, profilage, nettoyage,
-     analyses, dashboard BI, rapports)
-   - Chat conversationnel : selection multi-datasets, historique de sessions,
-     affichage inline des visualisations et des requetes SQL, suggestions de
-     suivi, actions en attente avec confirmation
-   - Page de parametres
-   Rendu des graphiques via Plotly.js et Recharts. Design avec TailwindCSS 4
-   et composants shadcn/ui.
+   - Workspace en 5 etapes :
+     * Donnees : upload drag-and-drop (CSV, XLSX, XLS, JSON, Parquet),
+       liste des datasets avec score qualite, fusion de datasets, export CSV
+     * Exploration & Nettoyage : apercu tabulaire filtrable, profilage
+       statistique par colonne (numeric/categorical/datetime/text/identifier),
+       nettoyage automatique avec audit trail des actions
+     * Dashboard BI : selection d'axes d'analyse IA, generation de KPIs et
+       graphiques avec interpretations en langage naturel, detection de
+       problemes avec severite (critique/important/mineur) et solutions
+     * IA & Predictions : suggestions ML contextuelles basees sur l'analyse
+       des donnees, lancement de classification/regression/arbres de decision,
+       affichage des resultats avec score de fiabilite 0-10, feature importance,
+       regles de decision en francais, recommandations actionnables
+     * Rapport : generation automatique en 10 sections (resume executif,
+       contexte, qualite des donnees, analyse descriptive, analyse approfondie,
+       insights et anomalies, recommandations priorisees, prochaines etapes,
+       limitations, methodologie), export PDF
+   - Chat conversationnel pleine page : selection multi-datasets, historique
+     de sessions persistant, affichage inline des visualisations et requetes
+     SQL, suggestions de suivi cliquables, actions en attente avec
+     confirmation, tracabilite des agents (agent_trace)
+   - Chat flottant integre dans le workspace (widget toggle)
+   - Page de parametres utilisateur
+   Rendu des graphiques via Recharts 3.7 (barres, lignes, scatter, pie,
+   heatmap) et Plotly.js 3.4 (graphiques interactifs). Design sombre avec
+   TailwindCSS 4 et composants shadcn/ui (Button, Card, Input, Label, Tabs,
+   Badge, Separator, ScrollArea, Sonner). Icones Lucide React.
 
 2. BACKEND (FastAPI / Python 3.x)
    API REST asynchrone (ASGI/Uvicorn) avec versioning (/api/v1/...).
    6 groupes de routes montes dans main.py :
-   - /auth : inscription, connexion, deconnexion (Supabase + JWT 24h)
-   - /workspaces : CRUD des espaces de travail
-   - /datasets : upload, liste, apercu, profilage, nettoyage, analyse IA,
-     tests statistiques, dashboard BI, rapport complet, export PDF,
-     suggestions ML, sauvegarde d'etat, fusion de datasets
-   - /chat : envoi de message (orchestrateur), sessions, historique
-   - /ml : execution de pipelines ML (classification, regression, arbre de
-     decision) avec generation d'explications en langage naturel par l'IA
-   - /reports : generation, consultation, telechargement (endpoint prevu
-     mais generation de fichier non implementee)
+
+   /auth (3 endpoints) :
+   - POST /signup : inscription via Supabase (email, password, full_name)
+   - POST /signin : connexion, retourne access_token + refresh_token + user
+   - POST /signout : deconnexion de la session
+
+   /workspaces (4 endpoints) :
+   - GET / : liste des workspaces de l'utilisateur (filtre par owner_id)
+   - POST / : creation d'un workspace (name, description optionnelle)
+   - GET /{id} : detail d'un workspace
+   - DELETE /{id} : suppression en cascade (datasets, analyses, rapports,
+     sessions de chat)
+
+   /datasets (17 endpoints) :
+   - POST /upload : upload avec profilage auto et resume IA
+   - GET /workspace/{id} : liste des datasets d'un workspace
+   - GET /{id} : metadata complete avec profilage, analyse, dashboard
+   - GET /{id}/preview : apercu des N premieres lignes avec types
+   - DELETE /{id} : suppression du dataset et du fichier
+   - POST /{id}/clean : nettoyage automatique (imputation, dedup, outliers)
+   - GET /{id}/analyze : analyse IA (resume, directions, suggestions ML)
+   - GET /{id}/stats : statistiques par colonne(s)
+   - GET /{id}/dashboard : dashboard de profilage (distributions, correlations)
+   - POST /{id}/bi-dashboard : dashboard BI genere par l'IA (axes, KPIs,
+     graphiques, interpretations, problemes et solutions)
+   - POST /{id}/full-report : rapport complet en 8+ sections
+   - POST /{id}/report-pdf : export du rapport en PDF
+   - POST /{id}/save-state : sauvegarde de l'etat d'analyse
+   - POST /{id}/ml-suggestions : suggestions de modeles ML
+   - GET /{id}/feature-analysis : analyse d'importance des features
+   - GET /{id}/export-csv : export du dataset en CSV
+   - POST /merge : fusion de plusieurs datasets (detection auto des colonnes
+     communes, strategies concat/merge)
+
+   /chat (3 endpoints) :
+   - POST /send : envoi de message a l'orchestrateur multi-agents, retourne
+     reponse IA avec visualisations, SQL, code, traces, suggestions
+   - GET /sessions/{workspace_id} : liste des sessions de chat
+   - GET /sessions/{session_id}/messages : historique d'une session
+
+   /ml (1 endpoint) :
+   - POST /run : execution de pipeline ML (classification, regression,
+     decision_tree) avec tache, colonne cible, features selectionnees
+
+   /reports (3 endpoints) :
+   - POST /generate : generation de rapport (PDF/PPTX/DOCX)
+   - GET /{id} : metadata et sections du rapport
+   - GET /{id}/download : telechargement du fichier
+
+   /health : verification de l'etat du service
 
    Le coeur du backend est le systeme de 6 agents IA :
 
-   Agent Orchestrateur (orchestrator.py)
-   -> Recoit la requete utilisateur
-   -> Classifie l'intention en JSON via Claude (8 types d'intentions)
-   -> Determine les agents a mobiliser
-   -> Delegue l'execution et consolide les resultats
-   -> Gere la confirmation des calculs personnalises
-   -> Genere des suggestions post-analyse
+   Agent Orchestrateur (orchestrator.py) :
+   -> Recoit la requete utilisateur avec contexte (workspace, datasets)
+   -> Charge les metadonnees des datasets (colonnes, types, profilage)
+   -> Classifie l'intention en JSON via Claude (8 types)
+   -> Determine les agents a mobiliser (analyst, ml, visualization, writer)
+   -> Delegue l'execution sequentielle et consolide les resultats
+   -> Gere la confirmation des calculs personnalises (dry-run puis execution)
+   -> Genere des suggestions post-analyse contextuelles
+   -> Assure un fallback direct via Claude si le SQL echoue
 
-   Agent Data (data_agent.py)
-   -> Profilage (DataProfiler), nettoyage (DataCleaner),
-      qualite (DataQualityAnalyzer), tests statistiques (StatisticalTester),
-      requetes SQL via DuckDB
+   Agent Data (data_agent.py) :
+   -> Utilise 4 modules specialises :
+      - DataProfiler : chargement multi-format, detection semantique des types,
+        statistiques descriptives (moyenne, ecart-type, quantiles, skewness,
+        kurtosis, outliers IQR), correlation matrix, score qualite
+      - DataCleaner : imputation intelligente (mediane/moyenne/mode/forward-fill
+        selon le type et la distribution), deduplication, normalisation texte,
+        outliers par IQR, audit trail de toutes les actions
+      - DataQualityAnalyzer : scoring 0-100 sur 4 dimensions (completude,
+        unicite, validite, coherence), detection de colonnes constantes, dates
+        impossibles, types mixtes, incoherences de casse
+      - StatisticalTester : 8 tests (Shapiro-Wilk, t-test, Mann-Whitney,
+        ANOVA, Kruskal-Wallis, Chi-carre, Pearson, Spearman) avec selection
+        automatique selon la normalite et le nombre de groupes
 
-   Agent Analyste (analyst_agent.py)
-   -> Text-to-SQL : convertit le langage naturel en SQL DuckDB
-   -> Execute la requete sur le fichier charge en table "data"
+   Agent Analyste (analyst_agent.py) :
+   -> Recoit la question + noms et types de colonnes du dataset
+   -> Genere une requete SQL DuckDB compatible via Claude
+   -> Corrige automatiquement les noms de tables (regex) car le LLM invente
+      parfois des noms comme "transactions" au lieu de "data"
+   -> Execute la requete sur DuckDB (table "data" creee a partir du fichier)
    -> Interprete les resultats en langage naturel via un 2e appel LLM
-   -> Corrige automatiquement les noms de tables inventes par le LLM
+   -> Supporte le mode dry-run (retourne la requete sans executer)
 
-   Agent ML (ml_agent.py)
+   Agent ML (ml_agent.py) :
    -> Determine la tache ML et les colonnes cibles via Claude
    -> Delegue a ClassificationPipeline, ClusteringPipeline ou
-      ForecastingPipeline
-   -> Retourne metriques, visualisations et narrative
+      ForecastingPipeline selon le type detecte
+   -> Retourne metriques, visualisations, narrative et recommandations
 
-   Agent Visualisation (viz_agent.py)
-   -> Generation de graphiques via LLM (mode complet)
-   -> Suggestion automatique sans LLM (mode auto_suggest_charts) :
-      infere le type de graphique optimal selon la structure des donnees
-      (date+num -> line, cat+num -> bar, 2 num -> scatter, 1 cat -> pie)
+   Agent Visualisation (viz_agent.py) :
+   -> Mode complet : generation de graphiques via LLM (type, config)
+   -> Mode auto_suggest_charts sans LLM : inference du type optimal selon
+      la structure (date+num -> line, cat+num -> bar, 2 num -> scatter,
+      1 cat -> pie)
    -> Detection automatique des unites (EUR, %, jours, unites)
+   -> Types supportes : bar, line, scatter, heatmap, pie, histogram, boxplot
 
-   Agent Redacteur (writer_agent.py)
-   -> 4 actions : explain, report, recommend, summarize
-   -> Genere des rapports structures en 8 sections via Claude
-   -> Produit des recommandations priorisees (immediat/court terme/long terme)
-   -> Resume automatique des datasets a l'upload
+   Agent Redacteur (writer_agent.py) :
+   -> 4 actions : explain (expliquer en langage metier), report (rapport
+      structure 8 sections), recommend (recommandations priorisees),
+      summarize (resume de dataset)
+   -> Resume automatique de chaque dataset a l'upload
+   -> Rapports avec resume executif, contexte, analyse descriptive, analyse
+      approfondie, insights, recommandations (immediat/court_terme/long_terme),
+      limitations, annexes
+   -> Explication des resultats ML pour non-techniciens
 
    Tous les agents heritent de BaseAgent qui encapsule le client Anthropic
-   (modele claude-sonnet-4-20250514) avec gestion de l'historique
-   conversationnel et extraction des reponses.
+   (modele claude-sonnet-4-20250514) avec methodes call_llm(),
+   call_llm_with_history(), extract_text(), extract_tool_use().
 
-3. INFRASTRUCTURE (Docker Compose)
-   - Backend FastAPI : port 8000, volumes partages pour les uploads
-   - Redis 7 Alpine : port 6379 (cache et broker Celery)
-   - Celery Worker : execution asynchrone des taches lourdes
-   - Volume Docker "uploads" partage entre backend et worker
+3. BASE DE DONNEES (SQLAlchemy async)
+   5 modeles dans models/models.py :
+   - Workspace : id, name, description, owner_id, plan, timestamps
+   - Dataset : id, workspace_id, name, file_path, file_type, file_size_bytes,
+     row_count, column_count, column_types (JSON), profiling_summary (JSON),
+     quality_score (JSON), natural_summary, upload_status, ai_analysis (JSON),
+     bi_dashboard_data (JSON), last_report (JSON)
+   - Analysis : id, workspace_id, dataset_id, analysis_type, status,
+     parameters (JSON), results (JSON), visualizations (JSON), narrative,
+     recommendations (JSON), confidence_score, model_type, model_metrics (JSON),
+     feature_importance (JSON)
+   - ChatSession : id, workspace_id, user_id, title, context (JSON)
+   - ChatMessage : id, session_id, role, content, sql_query, python_code,
+     visualizations (JSON), analysis_id, agent_trace (JSON)
+   Relations avec suppression en cascade sur les workspaces.
 
-Schema d'architecture :
-
-   Utilisateur -> Next.js (Frontend)
-                       |
-                  API REST (FastAPI)
-                       |
-               Agent Orchestrateur
-                /    |     |    \     \
-          Agent   Agent  Agent  Agent  Agent
-          Data   Analyste  ML    Viz   Redacteur
-            |       |       |      |       |
-        Profiler  DuckDB  Scikit  Auto   Claude
-        Cleaner  Text-to  Learn  Suggest  LLM
-        Quality   SQL    Prophet  Charts  Reports
-        Stats           XGBoost
-                           |
-                     Claude API (Anthropic)
-                           |
-                   PostgreSQL / SQLite (metadonnees)
-                   Redis + Celery (taches async)
+4. DEPLOIEMENT
+   - Backend : Render.com (Docker, tier gratuit)
+   - Frontend : Netlify (SSR via @netlify/plugin-nextjs)
+   - Base de donnees : SQLite (aiosqlite) en POC
+   - Authentification : Supabase Auth (heberge)
+   - Docker Compose disponible pour developpement local (backend + Redis +
+     Celery worker + volume partage uploads)
 
 
 Outils, langages et frameworks utilises
@@ -115,140 +191,249 @@ Outils, langages et frameworks utilises
 Backend (Python) :
   - FastAPI 0.115.6 + Uvicorn 0.34 (serveur ASGI asynchrone)
   - SQLAlchemy 2.0.36 (ORM async) + Alembic 1.14 (migrations)
+  - aiosqlite 0.20 (SQLite asynchrone pour le POC)
   - Anthropic SDK 0.42 — modele claude-sonnet-4-20250514 (LLM de tous les agents)
   - DuckDB 1.1.3 (moteur SQL in-process, interrogation directe CSV/Excel)
   - Pandas 2.2.3 + Polars 1.17.1 + NumPy 2.2.1 (traitement de donnees)
   - OpenPyXL 3.1.5 (lecture de fichiers Excel)
-  - Scikit-learn 1.6.0 : LogisticRegression, RandomForest, GradientBoosting,
-    Ridge, Lasso, KMeans, DecisionTree, MLPClassifier/Regressor, StandardScaler,
-    LabelEncoder, train_test_split, cross_val_score, metriques
-  - XGBoost 2.1.3 (gradient boosting — dans les dependances)
-  - Prophet 1.1.6 (previsions temporelles, saisonnalite)
-  - SHAP 0.46.0 (installe mais non utilise dans les pipelines actuels)
-  - SciPy 1.14.1 (tests statistiques : Shapiro-Wilk, t-test, Mann-Whitney,
-    ANOVA, Kruskal-Wallis, Chi-carre, Pearson)
-  - Statsmodels 0.14.4 (modeles statistiques)
+  - Scikit-learn 1.6.0 : LogisticRegression, RandomForestClassifier (200 arbres),
+    GradientBoostingClassifier (150 arbres), Ridge, Lasso, LinearRegression,
+    RandomForestRegressor (150 arbres, profondeur 12), GradientBoostingRegressor,
+    KMeans, DecisionTreeClassifier/Regressor, MLPClassifier/Regressor,
+    StandardScaler, LabelEncoder, OneHotEncoder, train_test_split,
+    cross_val_score, silhouette_score, confusion_matrix, classification_report,
+    r2_score, mean_absolute_error, mean_squared_error
+  - XGBoost 2.1.3 (installe dans les dependances)
+  - Prophet 1.1.6 (previsions temporelles avec saisonnalite)
+  - SHAP 0.46.0 (installe, non utilise dans les pipelines actuels)
+  - SciPy 1.14.1 (tests statistiques : shapiro, ttest_ind, mannwhitneyu,
+    f_oneway, kruskal, chi2_contingency, pearsonr, spearmanr)
+  - Statsmodels 0.14.4 (modeles statistiques complementaires)
   - Plotly 5.24.1 + Kaleido 0.2.1 (visualisations cote serveur)
   - WeasyPrint 63.1, python-pptx 1.0.2, python-docx 1.1.2 (generation de
-    rapports — installes mais endpoint de generation non finalise)
+    rapports PDF/PPTX/DOCX — installes)
   - Celery 5.4 + Redis 5.2.1 (file de taches asynchrones)
-  - Supabase SDK 2.11 + python-jose (JWT) + passlib/bcrypt (authentification)
+  - Supabase SDK 2.11 + python-jose (JWT HS256, expiration 24h) +
+    passlib/bcrypt (authentification)
+  - Pydantic 2.10.3 + pydantic-settings 2.7 (validation des donnees)
+  - httpx 0.28.1 + aiofiles 24.1 (HTTP async + fichiers async)
+  - python-multipart 0.0.18 (upload de fichiers)
 
 Frontend (TypeScript) :
-  - Next.js 16.1.6 (App Router) + React 19.2.3
-  - TailwindCSS 4 + shadcn/ui (design system : Button, Card, Input, Label,
+  - Next.js 16.1.6 (App Router, SSR + statique) + React 19.2.3
+  - TailwindCSS 4 + shadcn/ui (9 composants : Button, Card, Input, Label,
     Tabs, Badge, Separator, ScrollArea, Sonner)
-  - Plotly.js (graphiques interactifs cote client)
-  - Recharts 3.7 (graphiques complementaires)
-  - Axios (client HTTP avec injection automatique du token JWT)
-  - TanStack React Query (gestion d'etat serveur et cache)
-  - Supabase Auth Helpers (gestion des sessions)
-  - Lucide React (icones)
+  - Recharts 3.7 (graphiques principaux : bar, line, scatter, pie, heatmap)
+  - Plotly.js 3.4 + react-plotly.js 2.6 (graphiques interactifs)
+  - Axios 1.13.6 (client HTTP avec intercepteurs : injection automatique du
+    token JWT sur chaque requete, redirection sur 401)
+  - @tanstack/react-query 5.90 (gestion d'etat serveur)
+  - @supabase/supabase-js 2.98 + auth-helpers-nextjs 0.15 (authentification)
+  - react-dropzone 15.0 (upload drag-and-drop)
+  - Lucide React 0.577 (icones)
+  - next-themes 0.4.6 (theme sombre)
+  - sonner 2.0.7 (notifications toast)
 
 Infrastructure :
-  - Docker Compose 3.8 (orchestration des 3 services)
-  - Redis 7 Alpine (cache + message broker Celery)
-  - PostgreSQL (prevu en production) / SQLite + aiosqlite (developpement)
+  - Docker Compose 3.8 (orchestration locale : backend + Redis 7 + Celery)
+  - Render.com (deploiement backend Docker, tier gratuit)
+  - Netlify (deploiement frontend SSR, plugin @netlify/plugin-nextjs)
+  - Supabase (authentification + base utilisateurs hebergee)
+  - GitHub (depot prive, CI/CD via webhooks Render + Netlify)
 
 
 Algorithmes et methodes implementes
 --------------------------------------------------------------------------------
 
 Analyse exploratoire (module eda/) :
-  - DataProfiler : chargement multi-format (CSV, XLSX, JSON, Parquet),
-    detection semantique des types (numeric, categorical, datetime, text,
-    identifier, empty), statistiques descriptives par colonne (moyenne,
-    ecart-type, min, max, quantiles, valeurs manquantes, cardinalite)
-  - DataCleaner : imputation intelligente selon le type (moyenne pour
-    distributions symetriques, mediane pour asymetriques, mode pour
-    categoriel, forward-fill pour temporel), deduplication avec audit trail,
-    normalisation textuelle, detection d'outliers par IQR
-  - DataQualityAnalyzer : score de qualite 0-100 base sur completude,
-    unicite et validite, recommandations d'amelioration
-  - StatisticalTester : test de normalite Shapiro-Wilk, t-test independant
-    avec fallback Mann-Whitney U, ANOVA avec fallback Kruskal-Wallis,
-    Chi-carre pour categorielles, correlation de Pearson — tous les resultats
-    avec p-values interpretees en francais
+
+  DataProfiler (profiler.py) : chargement multi-format (CSV, XLSX, JSON,
+  Parquet via Pandas), detection semantique des types de colonnes (numeric,
+  categorical, datetime, text, identifier, empty) basee sur le dtype, la
+  cardinalite et les patterns. Statistiques descriptives par type :
+  - Numeric : mean, std, min, q25, median, q75, max, skewness, kurtosis,
+    outliers (methode IQR avec bornes Q1-1.5*IQR et Q3+1.5*IQR)
+  - Categorical : top 10 valeurs avec frequences, bottom 5 valeurs
+  - Datetime : date min, date max, etendue en jours
+  - Text : longueur moyenne, longueur max, longueur min
+  Matrice de correlation pour colonnes numeriques (seuil > 0.7 signale).
+  Score de qualite global 0-100 base sur completude et unicite.
+
+  DataCleaner (cleaner.py) : pipeline de nettoyage automatique avec :
+  - Imputation intelligente : mediane pour distributions asymetriques (skewness
+    > 1), moyenne pour distributions symetriques, forward-fill pour colonnes
+    temporelles, mode pour colonnes categorielles
+  - Deduplication : suppression des doublons exacts
+  - Normalisation textuelle : suppression espaces, title case pour colonnes
+    a faible cardinalite
+  - Detection d'outliers par IQR : 3 modes (flag, clip, remove)
+  - Normalisation des dates : parsing et conversion en datetime
+  - Audit trail : journal de toutes les actions (type, colonnes/lignes
+    affectees, details)
+
+  DataQualityAnalyzer (quality.py) : scoring multi-dimensionnel :
+  - Completude : % de valeurs non-nulles par colonne et global
+  - Unicite : detection de doublons, valeurs uniques par colonne
+  - Validite : colonnes constantes, plages numeriques suspectes, dates
+    futures, dates avant 1900
+  - Coherence : types mixtes dans colonnes object, incoherences de casse,
+    taux d'outliers
+  Score global = moyenne des 4 dimensions. Liste des problemes detectes
+  avec recommandations specifiques.
+
+  StatisticalTester (stats.py) : 8 tests statistiques avec selection
+  automatique selon le type et la normalite des donnees :
+  - Normalite : Shapiro-Wilk (echantillon jusqu'a 5000 observations)
+  - Comparaison 2 groupes : t-test independant si normal (n >= 8 par groupe),
+    Mann-Whitney U sinon
+  - Comparaison 3+ groupes : ANOVA si tous normaux, Kruskal-Wallis sinon
+  - Association categorielle : Chi-carre avec V de Cramer
+  - Correlation : Pearson si normal, Spearman sinon
+  Tous les resultats avec nom du test, statistique, p-value et interpretation
+  en francais.
 
 Text-to-SQL (agent analyst_agent.py) :
-  - Le LLM recoit les noms et types de colonnes et genere une requete SQL
-    DuckDB compatible
-  - Correction automatique des noms de tables (regex) — le LLM invente
-    parfois des noms comme "transactions" au lieu de "data"
-  - Execution sur DuckDB in-process (table "data" creee a partir du fichier)
+  - L'Agent Analyste recoit les noms et types de colonnes du dataset
+  - Le LLM genere une requete SQL DuckDB compatible
+  - Correction automatique des noms de tables par regex (le LLM invente
+    parfois des noms comme "transactions" au lieu de "data")
+  - Execution sur DuckDB in-process (CSV via read_csv_auto, Excel via st_read)
   - Interpretation des resultats en langage naturel via un 2e appel LLM
+  - Mode dry-run : retourne la requete proposee sans l'executer
+  - Maximum 500 lignes dans les resultats
 
 Machine Learning (module ml/) — 6 pipelines complets :
-  - Classification (classification.py) : 3 algorithmes compares
-    (Logistic Regression, Random Forest, Gradient Boosting), selection
-    automatique par F1 weighted, validation croisee (5 folds), equilibrage
-    des classes (class_weight="balanced"), metriques (accuracy, F1, precision,
-    recall), matrice de confusion, feature importance, score de confiance,
-    narrative et recommandations auto-generees
-  - Regression (regression.py) : 5 algorithmes compares (Lineaire, Ridge,
-    Lasso, Random Forest, Gradient Boosting), selection par R2, validation
-    croisee, metriques (R2, MAE, RMSE, MAPE), feature importance
-  - Clustering (clustering.py) : K-Means avec recherche automatique du K
-    optimal par maximisation du score de silhouette (2 a 15 clusters),
-    profilage de chaque segment (features distinctives vs moyenne globale),
-    importance des features par variance inter-clusters
-  - Forecasting (forecasting.py) : Facebook Prophet, split 80/20 pour
-    evaluation, metriques (MAE, RMSE, MAPE), detection automatique de
-    saisonnalite (yearly, weekly), analyse de tendance (direction, force),
-    prevision avec intervalles de confiance (yhat_lower, yhat_upper)
-  - Arbre de decision (decision_tree.py) : classification et regression
-    auto-detectees, 4 profondeurs testees (3, 4, 5, 7), extraction de
-    regles lisibles en langage naturel ("SI condition ET condition ALORS
-    prediction"), export textuel de l'arbre
-  - Reseau de neurones (neural_network.py) : MLP (Multi-Layer Perceptron),
-    4 architectures testees ((64), (128,64), (256,128,64), (128,64,32)),
-    activation ReLU, optimiseur Adam, early stopping, learning rate
-    adaptatif, courbe d'apprentissage (loss), classification et regression
-  - Feature Engineering automatique (feature_eng.py) : imputation des
-    valeurs manquantes, standardisation, encodage des variables categorielles,
-    production de DataFrames prets pour le ML
 
-Orchestration IA :
-  - Architecture a 6 agents specialises coordonnes par un Agent Orchestrateur
-  - Classification d'intention en 8 categories via Claude (reponse JSON)
-  - Memoire conversationnelle : l'historique de la session est transmis a
-    chaque appel pour maintenir le contexte
-  - Mode confirmation : les calculs personnalises (custom_calculation)
-    sont proposes avant execution, l'utilisateur valide par "oui"
-  - Fallback : si le SQL echoue, l'orchestrateur utilise un echantillon de
-    donnees reelles pour repondre directement via Claude
+  Classification (classification.py) : 3 algorithmes compares (Logistic
+  Regression, Random Forest 200 arbres, Gradient Boosting 150 arbres).
+  Selection automatique du meilleur par F1 weighted. Validation croisee
+  5 folds. Equilibrage des classes (class_weight="balanced"). Metriques :
+  accuracy, F1, precision, recall, CV F1. Feature importance extraite du
+  meilleur modele. Matrice de confusion. Probabilites par classe. Score de
+  confiance base sur accuracy + CV mean + CV std + taille du dataset.
+  Narrative et recommandations auto-generees par l'Agent Redacteur.
+
+  Regression (regression.py) : 5 algorithmes compares (Lineaire, Ridge,
+  Lasso, Random Forest 150 arbres profondeur 12, Gradient Boosting).
+  Selection par R2. Validation croisee. Metriques : R2, MAE, RMSE, MAPE
+  (safe, ignore les divisions par zero). Feature importance. Graphique
+  reel vs predit. Comparaison visuelle des modeles.
+
+  Clustering (clustering.py) : K-Means avec recherche automatique du K
+  optimal par maximisation du score de silhouette (K de 2 a 10-15).
+  Normalisation automatique des features. Gestion des valeurs manquantes.
+  Profilage detaille de chaque cluster (features distinctives vs moyenne
+  globale). Importance des features par variance inter-clusters.
+  Graphiques : repartition des clusters (pie), importance des features (bar).
+  Metriques : silhouette score, inertia.
+
+  Forecasting (forecasting.py) : Facebook Prophet avec detection automatique
+  de saisonnalite (yearly, weekly). Changepoint prior scale 0.05. Split
+  80/20 pour evaluation. Prevision par defaut 30 periodes. Metriques :
+  MAE, RMSE, MAPE. Analyse de tendance (direction, force, variation
+  recente en %). Graphique avec historique, prevision et intervalles de
+  confiance (yhat_lower, yhat_upper). Minimum 10 points historiques requis.
+
+  Arbre de decision (decision_tree.py) : auto-detection classification vs
+  regression. 4 configurations de profondeur testees (max 7).
+  DecisionTreeClassifier ou DecisionTreeRegressor selon le type.
+  Extraction de regles lisibles en langage naturel : "SI condition ET
+  condition ALORS prediction" avec nombre d'echantillons. Top 15 regles
+  triees par nombre d'echantillons. Representation textuelle de l'arbre.
+  Metriques : accuracy/F1 ou R2/MAE selon la tache. Narrative axee sur
+  l'interpretabilite.
+
+  Reseau de neurones (neural_network.py) : MLP (Multi-Layer Perceptron)
+  via MLPClassifier/MLPRegressor de Scikit-learn. 4 architectures testees :
+  (64), (128,64), (256,128,64), (128,64,32). Activation ReLU. Optimiseur
+  Adam. Learning rate adaptatif 0.001. Early stopping patience 15.
+  Courbes d'apprentissage (loss). Comparaison des architectures.
+  Classification : accuracy, F1, precision, recall. Regression : R2, MAE,
+  RMSE, MAPE.
+
+  Feature Engineering (feature_eng.py) : pipeline automatique de
+  preparation des donnees pour le ML :
+  - Decomposition des dates (mois, jour de la semaine, trimestre)
+  - One-hot encoding des colonnes categorielles (max 15 modalites)
+  - Suppression des features quasi-constantes (variance < 0.01)
+  - Suppression des features fortement correlees (seuil > 0.95)
+  Sortie : DataFrame pret pour le ML (uniquement numerique), liste des
+  features creees, liste des features supprimees.
+
+Dashboard BI genere par l'IA :
+  - Phase 1 : le LLM genere des specifications de graphiques (type,
+    colonnes, agregation) basees sur les axes d'analyse selectionnes
+  - Phase 2 : les graphiques sont executes contre les donnees reelles
+    (operations : group_by, distribution, trend, top_n, cross_tab,
+    correlation avec agregations sum, mean, count, median)
+  - Phase 3 : un second appel LLM interprete les chiffres obtenus
+  - Detection de problemes : anomalies, incoherences, valeurs impossibles
+    avec severite (critique/important/mineur), preuves et solutions
+  - Sortie : KPIs avec valeurs, graphiques avec donnees, interpretations,
+    resume executif, problemes et solutions
 
 
 Justification des choix
 --------------------------------------------------------------------------------
 
-L'architecture multi-agents a ete choisie pour sa modularite et sa separation
-des responsabilites : chaque agent est un module Python autonome avec un prompt
-systeme specialise, et peut evoluer independamment sans impacter les autres.
-FastAPI a ete retenu pour ses performances asynchrones natives (ASGI) et
+Architecture multi-agents : choisie pour sa modularite et sa separation des
+responsabilites. Chaque agent est un module Python autonome avec un prompt
+systeme specialise et peut evoluer independamment sans impacter les autres.
+L'orchestrateur centralise la coordination tout en restant decoupled des
+implementations specifiques.
+
+FastAPI : retenu pour ses performances asynchrones natives (ASGI) et
 l'ecosysteme Python riche en bibliotheques data science (Pandas, Scikit-learn,
-Prophet). DuckDB sert de moteur SQL in-process, eliminant le besoin d'une base
-analytique separee pour interroger directement les fichiers CSV/Excel avec des
-performances elevees et sans configuration. Le LLM Claude d'Anthropic
-(claude-sonnet-4-20250514) a ete prefere pour sa capacite a suivre des
-instructions structurees complexes (generation de JSON fiable), sa fenetre de
-contexte etendue et la qualite de ses reponses en francais. Next.js 16 avec
-App Router offre un rendu hybride performant et le routing file-based simplifie
-l'architecture frontend, tandis que shadcn/ui accelere le developpement d'une
-interface professionnelle. La comparaison automatique de plusieurs algorithmes
-(3 a 5 selon la tache) avec selection du meilleur garantit des resultats
-optimaux sans expertise ML de l'utilisateur. Docker Compose permet de deployer
-l'ensemble de la stack (backend + Redis + Celery) en une commande.
+Prophet, DuckDB). Le typage automatique via Pydantic assure la validation des
+donnees entrantes et la documentation Swagger auto-generee.
+
+DuckDB : moteur SQL in-process eliminant le besoin d'une base analytique
+separee pour interroger directement les fichiers CSV/Excel avec des
+performances elevees et sans configuration. Ideal pour le Text-to-SQL ou
+chaque requete cree une table temporaire a partir du fichier.
+
+Claude Sonnet d'Anthropic (claude-sonnet-4-20250514) : prefere pour sa
+capacite a suivre des instructions structurees complexes (generation de JSON
+fiable), sa fenetre de contexte etendue et la qualite de ses reponses en
+francais. Utilise par tous les agents via un BaseAgent commun.
+
+Next.js 16 avec App Router : offre un rendu hybride performant (SSR pour les
+routes dynamiques, statique pour les pages fixes) et le routing file-based
+simplifie l'architecture frontend. Deploiement SSR sur Netlify via le plugin
+@netlify/plugin-nextjs.
+
+shadcn/ui + TailwindCSS 4 : accelere le developpement d'une interface
+professionnelle avec des composants accessibles et personnalisables. Theme
+sombre coherent sur toute l'application.
+
+Recharts + Plotly.js : Recharts pour les graphiques standards (leger, React
+natif), Plotly.js pour les graphiques interactifs avances. Combinaison offrant
+flexibilite et performance.
+
+Comparaison automatique de plusieurs algorithmes ML (3 a 5 selon la tache)
+avec selection du meilleur : garantit des resultats optimaux sans expertise
+ML de l'utilisateur. Le systeme teste plusieurs configurations et retient
+celle avec la meilleure metrique objective.
+
+Supabase Auth : solution d'authentification managee eliminant la gestion
+des mots de passe, la confirmation d'email et les tokens de session.
+Integration simple via le SDK Python et JavaScript.
+
+Docker Compose : permet de deployer l'ensemble de la stack locale (backend +
+Redis + Celery worker) en une commande. Render.com pour le deploiement
+backend en production (Docker natif).
 
 Alternatives non retenues :
-  - LangChain/LangGraph : complexite excessive et abstraction opaque pour notre
-    cas d'usage. L'orchestration manuelle via des classes Python heritant d'un
-    BaseAgent offre plus de controle et de transparence.
-  - Streamlit : trop limite pour une interface utilisateur riche et multi-pages
-    avec authentification, workspaces et chat conversationnel.
+  - LangChain/LangGraph : complexite excessive et abstraction opaque. Notre
+    orchestration manuelle via classes Python heritant de BaseAgent offre
+    plus de controle, de transparence et de debuggabilite (agent_trace).
+  - Streamlit : trop limite pour une interface multi-pages avec
+    authentification, workspaces, chat et 5 etapes de workflow.
   - Power BI Embedded : cout eleve (licence par utilisateur), dependance
     Microsoft, pas de ML integre ni de langage naturel.
   - OpenAI GPT : moins performant en francais et en suivi d'instructions
     structurees (generation JSON) que Claude au moment du developpement.
   - PostgreSQL pour l'analytique : surdimensionne pour le POC. DuckDB offre
     les memes capacites SQL sur fichiers locaux sans serveur.
+  - SVM/KNN : exclus des pipelines ML pour leur manque de robustesse sur
+    des tailles de datasets variables et leur difficulte d'interpretation.

@@ -27,9 +27,26 @@ MegLabs repond a ce constat en proposant une plateforme SaaS d'intelligence
 analytique augmentee par agents IA. L'utilisateur interagit en langage naturel
 (francais), sans aucune competence technique requise, et obtient en quelques
 minutes des analyses completes avec visualisations, modeles predictifs et
-recommandations actionnables. La plateforme repose sur une architecture de
-6 agents IA specialises (Data, Analyste, ML, Visualisation, Redacteur)
-coordonnes par un Agent Orchestrateur central.
+recommandations actionnables.
+
+La plateforme repose sur une architecture de 6 agents IA specialises :
+- Agent Orchestrateur : classifie l'intention utilisateur en 8 categories
+  (analytique, predictive, descriptive, comparative, diagnostique, segmentation,
+  rapport, calcul personnalise) et coordonne les autres agents.
+- Agent Data : profilage automatique des donnees, nettoyage, score de qualite,
+  tests statistiques.
+- Agent Analyste : convertit les questions en langage naturel en requetes SQL
+  (Text-to-SQL via DuckDB) et interprete les resultats.
+- Agent ML : selectionne, configure et execute automatiquement les pipelines de
+  machine learning adaptes aux donnees.
+- Agent Visualisation : suggere et genere le type de graphique optimal selon la
+  structure des donnees (bar, line, scatter, pie, heatmap, histogram, boxplot).
+- Agent Redacteur : produit des rapports structures en 8 sections, des resumes
+  en langage naturel et des recommandations priorisees.
+
+Tous les agents utilisent le LLM Claude Sonnet d'Anthropic
+(claude-sonnet-4-20250514) et heritent d'une classe de base commune (BaseAgent)
+qui gere le client API, l'historique conversationnel et l'extraction des reponses.
 
 
 Objectifs du POC
@@ -38,19 +55,28 @@ Objectifs du POC
 - Demontrer la faisabilite technique d'une plateforme d'analyse de donnees
   pilotee par un systeme multi-agents IA autonomes et specialises, capable de
   decomposer automatiquement une requete utilisateur en sous-taches et de
-  coordonner leur execution.
+  coordonner leur execution via un Agent Orchestrateur central.
 
 - Valider que des utilisateurs non-techniques (consultants, dirigeants PME,
   analystes metier) peuvent realiser des analyses complexes — statistiques
   descriptives, tests d'hypotheses, classification, regression, clustering,
-  previsions temporelles — uniquement via une interface conversationnelle en
-  langage naturel francais.
+  previsions temporelles, arbres de decision, reseaux de neurones — uniquement
+  via une interface conversationnelle en langage naturel francais.
 
 - Prouver la capacite du systeme a transformer des fichiers bruts (CSV, Excel,
-  JSON, Parquet) en intelligence decisionnelle exploitable : profilage
-  automatique, nettoyage, score de qualite, visualisations interactives,
-  interpretations en langage naturel et recommandations actionnables priorisees.
+  JSON, Parquet, jusqu'a 100 Mo) en intelligence decisionnelle exploitable :
+  profilage automatique avec detection semantique des types, nettoyage
+  intelligent (imputation adaptee au type, deduplication, outliers IQR),
+  score de qualite 0-100 sur 4 dimensions (completude, unicite, validite,
+  coherence), visualisations interactives, interpretations en langage naturel
+  et recommandations actionnables priorisees (immediat, court terme, long terme).
 
-- Evaluer la pertinence et la fiabilite des resultats fournis par les pipelines
-  ML (justesse des metriques, coherence des interpretations automatiques,
-  qualite des recommandations generees par le LLM Claude).
+- Evaluer la pertinence et la fiabilite des resultats fournis par les 6 pipelines
+  ML implementes : justesse des metriques (F1, R2, silhouette, MAE, MAPE),
+  coherence des interpretations automatiques generees par le LLM Claude,
+  qualite des recommandations et score de confiance calcule automatiquement.
+
+- Valider l'experience utilisateur complete sur un parcours en 5 etapes :
+  upload des donnees, exploration et nettoyage, dashboard BI interactif avec
+  KPIs et interpretations IA, analyses IA et predictions ML, generation de
+  rapports complets avec recommandations actionnables.
